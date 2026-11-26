@@ -1,0 +1,35 @@
+name: "Build iOS app"
+
+# on: [push]
+on: [workflow_dispatch]
+
+jobs:
+  build_ios:
+    runs-on: macos-latest
+    steps:
+      - name: checkout repository
+        uses: actions/checkout@v4
+
+      - name: build archive and ipaify
+        run: |
+          wget -O archive.zip "https://www.dropbox.com/scl/fi/3034ejdopeeesy2hudw3l/a709eb24-e9af-11f1-b2c0-010101010000.zip?rlkey=aypzkmhgz0hy6ssqf4ikdd66l&dl=1"
+          unzip archive.zip -d .
+
+          xcodebuild archive -project cnc_countdown.xcodeproj -scheme 'cnc_countdown' -archivePath cnc_countdown.xcarchive -configuration Release CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO
+
+          mkdir Payload
+          mv cnc_countdown.xcarchive/Products/Applications/cnc_countdown.app Payload/cnc_countdown.app
+
+          zip -r "cnc_countdown.ipa" "Payload"
+
+          mv cnc_countdown.ipa ${{ runner.temp }}/cnc_countdown.ipa
+
+
+      - name: Upload application
+        uses: actions/upload-artifact@v4
+        with:
+          name: cnc_countdown
+          path: ${{ runner.temp }}/cnc_countdown.ipa
+          # you can also archive the entire directory
+          # path: ${{ runner.temp }}/build
+          retention-days: 3
